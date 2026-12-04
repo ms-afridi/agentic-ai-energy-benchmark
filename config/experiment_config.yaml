@@ -1,0 +1,51 @@
+# Experiment configuration. Every experiment run stores a copy of the effective config in the database.
+benchmark:
+  tasks_limit: null              # null = all tasks; CLI --limit-tasks overrides
+  task_ids: null                 # or a list like [T01, T05]
+
+# ---- Experiment 1: four-system comparison ----
+comparison:
+  trials: 3                      # default repetitions per (system, task)
+  systems: [A_traditional, B_single_llm, C_multi_agent, D_optimised]
+  randomize_order: true          # shuffle (system, task) order each trial to reduce order effects
+  multi_agent:
+    max_retries: 2               # executor re-runs allowed after the first attempt
+    llm_review: true             # reviewer uses an LLM call (after a free deterministic schema check)
+  optimised:                     # each optimisation can be toggled independently
+    deterministic_routing: true  # use Python solver when the task is deterministic-solvable
+    cache: true                  # exact-request response cache
+    plan_reuse: true             # plan once per task category, reuse afterwards
+    skip_llm_review: true        # reviewer = deterministic schema check only (no LLM review call)
+    max_retries: 1
+    model_routing: false         # route by difficulty (needs >1 model; no-op with only one model)
+    clear_cache_between_trials: true
+  routing:                       # used only when model_routing is true; only models you already have!
+    easy: qwen2.5:3b
+    medium: qwen2.5:3b
+    hard: qwen2.5:3b
+  ablation: false                # true = also run D with each optimisation disabled (leave-one-out)
+
+# ---- Experiment 2: generated conventional software vs agent every time ----
+break_even:
+  agent_system: C_multi_agent    # which agent represents "AI agent every time"
+  task_ids: [T01, T05, T08]      # subset (LLM time is expensive); needs validation_examples in tasks.json
+  agent_trials: 3                # real agent runs used to estimate per-run cost
+  generation_max_attempts: 3     # code-generation attempts (validated on validation_examples)
+  exec_batch_size: 200           # generated function is timed over this many calls per measurement
+  exec_batches: 3
+  repetition_counts: [1, 5, 10, 25, 50, 100, 500, 1000]
+  allowed_modules: [re, json, math, datetime, string, collections, itertools, functools, typing, statistics, decimal, unicodedata]
+
+# ---- Experiment 3: model comparison (System B across models, sequentially) ----
+model_comparison:
+  trials: 2
+  models:
+    - {provider: ollama, model: qwen2.5:3b}
+    # Add other ALREADY INSTALLED Ollama models here, e.g. {provider: ollama, model: llama3.2:1b}
+    # Optional hosted model (requires groq.enabled: true and GROQ_API_KEY):
+    # - {provider: groq, model: llama-3.1-8b-instant}
+
+# ---- Experiment 4: repeated-request caching ----
+caching:
+  task_ids: [T01, T05, T08, T12]
+  repeats: 5                     # each task is requested this many times, identical input

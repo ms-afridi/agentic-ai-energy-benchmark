@@ -1,0 +1,15 @@
+# AgentEnergy Lab - dependencies. Developed/tested against: ollama 0.6.4, langgraph 1.2.25, codecarbon 3.3.3,
+# psutil 7.2.2, pandas 3.0.6, numpy 2.5.4, streamlit 1.68.0, plotly 7.2.0, pyyaml 6.0.3 (Python 3.12 in the build sandbox)
+pyyaml>=6.0
+psutil>=5.9
+ollama>=0.6.0
+langgraph>=1.0
+codecarbon>=3.0
+streamlit>=1.40
+pandas>=2.0
+numpy>=1.26
+plotly>=5.20
+python-dotenv>=1.0
+pytest>=8.0
+# httpx is installed automatically as a dependency of ollama (used for Groq + Ollama version check)
+# Optional (NOT required, only used if an NVIDIA GPU exists):  pip install nvidia-ml-py

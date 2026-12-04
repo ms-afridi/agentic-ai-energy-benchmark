@@ -1,0 +1,15 @@
+.venv/
+__pycache__/
+*.pyc
+.env
+.pytest_cache/
+logs/*.log
+results/*.db
+results/raw/*.csv
+results/raw/*.txt
+results/processed/*
+!results/raw/.gitkeep
+!results/processed/.gitkeep
+!logs/.gitkeep
+emissions.csv
+.codecarbon.config

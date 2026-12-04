@@ -1,0 +1,48 @@
+# AgentEnergy Lab - global settings (hardware/model/provider/measurement).
+project:
+  name: AgentEnergy Lab
+  seed: 42                      # used for model sampling seed and for task-order shuffling
+
+paths:
+  database: results/agentenergy.db
+  raw_dir: results/raw
+  processed_dir: results/processed
+  log_dir: logs
+  tasks_file: benchmark/tasks.json
+
+# Sensible defaults for an 8 GB RAM laptop: ONE model resident at a time, small context.
+llm:
+  default_provider: ollama
+  ollama:
+    host: http://localhost:11434
+    model: qwen2.5:3b
+    timeout_s: 300               # per request; CPU inference of a 3B model can be slow
+    keep_alive: 10m              # keep model loaded between calls (avoids reload cost in every trial)
+    num_ctx: 4096
+    max_output_tokens: 400
+    temperature: 0.0
+    warmup: true                 # one untimed warm-up call before experiments (logged, stored in experiment metadata)
+  groq:                          # OPTIONAL. Disabled by default. Needs GROQ_API_KEY in .env
+    enabled: false
+    model: llama-3.1-8b-instant
+    base_url: https://api.groq.com/openai/v1
+    timeout_s: 60
+    max_output_tokens: 400
+    temperature: 0.0
+
+# Energy / resource measurement
+measurement:
+  sample_interval_s: 0.25        # psutil sampling period
+  process_name_filters: [ollama] # processes whose CPU/RAM are attributed to LLM inference
+  idle_baseline_s: 5             # idle system CPU baseline measured once per experiment (0 = skip)
+  energy:
+    # Backends are probed automatically. 'measured' backends (RAPL on Linux, NVML on NVIDIA) are summed.
+    # If none is measured, the first available estimate in estimate_priority is used as primary.
+    estimate_priority: [codecarbon, tdp_model]
+    codecarbon:
+      enabled: true
+      country_iso_code: IND      # only affects CO2 numbers (not used here); offline mode = no network call
+      measure_power_secs: 1
+    tdp_model:
+      enabled: true
+      tdp_watts: 15.0            # nominal TDP of i5-1135G7 (Intel lists 12-28 W configurable); edit to taste

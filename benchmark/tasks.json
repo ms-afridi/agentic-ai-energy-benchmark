@@ -1,0 +1,181 @@
+{
+  "dataset_version": "1.0",
+  "description": "AgentEnergy Lab benchmark: small, objectively checkable data-processing tasks.",
+  "tasks": [
+    {
+      "id": "T01", "name": "extract_contact_basic", "category": "extraction", "difficulty": "easy",
+      "instruction": "Extract the company name, email address and phone number from the text.",
+      "input": {"text": "Please contact Brightwave Solutions Ltd at sales@brightwave.io or call +44 20 7946 0958 for a quote."},
+      "output_schema": {"type": "object", "required": ["company", "email", "phone"], "properties": {"company": {"type": "string"}, "email": {"type": "string"}, "phone": {"type": "string"}}},
+      "expected": {"company": "Brightwave Solutions Ltd", "email": "sales@brightwave.io", "phone": "+44 20 7946 0958"},
+      "evaluation": {"method": "field_match", "normalise": {"phone": "digits"}},
+      "deterministic_solvable": true, "solver": "extract_contact",
+      "validation_examples": [
+        {"input": {"text": "For quotes, reach Nova Labs Inc at hello@novalabs.com or +1 415 555 0132."}, "expected": {"company": "Nova Labs Inc", "email": "hello@novalabs.com", "phone": "+1 415 555 0132"}},
+        {"input": {"text": "For orders, write to Kaiser Werke GmbH: orders@kaiser-werke.de, phone +49 30 1234567."}, "expected": {"company": "Kaiser Werke GmbH", "email": "orders@kaiser-werke.de", "phone": "+49 30 1234567"}}
+      ]
+    },
+    {
+      "id": "T02", "name": "extract_contact_noisy", "category": "extraction", "difficulty": "medium",
+      "instruction": "Extract the company name, the CURRENT contact email address and the phone number from the text. Ignore addresses that are described as old.",
+      "input": {"text": "Hi team, forwarding the details. Company: Nordlicht GmbH. Reach Anna at anna.keller@nordlicht.de (not the old info@nordlicht-old.de). Office line: (030) 5550-1234."},
+      "output_schema": {"type": "object", "required": ["company", "email", "phone"], "properties": {"company": {"type": "string"}, "email": {"type": "string"}, "phone": {"type": "string"}}},
+      "expected": {"company": "Nordlicht GmbH", "email": "anna.keller@nordlicht.de", "phone": "(030) 5550-1234"},
+      "evaluation": {"method": "field_match", "normalise": {"phone": "digits"}},
+      "deterministic_solvable": true, "solver": "extract_contact",
+      "validation_examples": [
+        {"input": {"text": "Company: Delta Freight Co. Mail ops@deltafreight.com (the old one was legacy@delta-old.com). Phone 020 7946 0011."}, "expected": {"company": "Delta Freight Co", "email": "ops@deltafreight.com", "phone": "020 7946 0011"}},
+        {"input": {"text": "Forwarding: Sunrise Foods LLC, contact maria@sunrisefoods.com, tel (212) 555-0147."}, "expected": {"company": "Sunrise Foods LLC", "email": "maria@sunrisefoods.com", "phone": "(212) 555-0147"}}
+      ]
+    },
+    {
+      "id": "T03", "name": "missing_fields_basic", "category": "validation", "difficulty": "easy",
+      "instruction": "List the required fields that are missing from the record. A field is missing if it is absent, null, or an empty/blank string.",
+      "input": {"record": {"name": "Lena Fischer", "email": "", "phone": "+49 151 2345678", "address": null, "company": "Orbit AG"}, "required_fields": ["name", "email", "phone", "address", "company"]},
+      "output_schema": {"type": "object", "required": ["missing_fields"], "properties": {"missing_fields": {"type": "array", "items": {"type": "string"}}}},
+      "expected": {"missing_fields": ["email", "address"]},
+      "evaluation": {"method": "field_match"},
+      "deterministic_solvable": true, "solver": "find_missing",
+      "validation_examples": [
+        {"input": {"record": {"a": 1, "b": "x"}, "required_fields": ["a", "b", "c"]}, "expected": {"missing_fields": ["c"]}},
+        {"input": {"record": {"a": null, "b": ""}, "required_fields": ["a", "b"]}, "expected": {"missing_fields": ["a", "b"]}}
+      ]
+    },
+    {
+      "id": "T04", "name": "missing_fields_blank_values", "category": "validation", "difficulty": "medium",
+      "instruction": "List the required fields that are missing from the record. A field is missing if it is absent, null, or an empty/blank string (whitespace only counts as blank).",
+      "input": {"record": {"id": 17, "title": "Quarterly review", "owner": "   ", "due_date": "2026-01-15"}, "required_fields": ["id", "title", "owner", "due_date", "priority"]},
+      "output_schema": {"type": "object", "required": ["missing_fields"], "properties": {"missing_fields": {"type": "array", "items": {"type": "string"}}}},
+      "expected": {"missing_fields": ["owner", "priority"]},
+      "evaluation": {"method": "field_match"},
+      "deterministic_solvable": true, "solver": "find_missing",
+      "validation_examples": [
+        {"input": {"record": {"x": "  ", "y": 0}, "required_fields": ["x", "y", "z"]}, "expected": {"missing_fields": ["x", "z"]}},
+        {"input": {"record": {"x": "ok"}, "required_fields": ["x"]}, "expected": {"missing_fields": []}}
+      ]
+    },
+    {
+      "id": "T05", "name": "classify_billing", "category": "classification", "difficulty": "easy",
+      "instruction": "Classify the customer feedback into exactly one category from: billing, technical_issue, shipping, praise, other.",
+      "input": {"text": "I was charged twice for my subscription this month and I need a refund."},
+      "output_schema": {"type": "object", "required": ["category"], "properties": {"category": {"type": "string", "enum": ["billing", "technical_issue", "shipping", "praise", "other"]}}},
+      "expected": {"category": "billing"},
+      "evaluation": {"method": "field_match"},
+      "deterministic_solvable": true, "solver": "classify_feedback",
+      "validation_examples": [
+        {"input": {"text": "Your invoice shows the wrong amount, please correct my bill."}, "expected": {"category": "billing"}},
+        {"input": {"text": "The payment was taken but I never got a receipt or refund."}, "expected": {"category": "billing"}}
+      ]
+    },
+    {
+      "id": "T06", "name": "classify_technical", "category": "classification", "difficulty": "easy",
+      "instruction": "Classify the customer feedback into exactly one category from: billing, technical_issue, shipping, praise, other.",
+      "input": {"text": "The app crashes every time I try to upload a photo on my phone."},
+      "output_schema": {"type": "object", "required": ["category"], "properties": {"category": {"type": "string", "enum": ["billing", "technical_issue", "shipping", "praise", "other"]}}},
+      "expected": {"category": "technical_issue"},
+      "evaluation": {"method": "field_match"},
+      "deterministic_solvable": true, "solver": "classify_feedback",
+      "validation_examples": [
+        {"input": {"text": "I cannot log in, the website shows an error message."}, "expected": {"category": "technical_issue"}},
+        {"input": {"text": "The software freezes and the update has a bug."}, "expected": {"category": "technical_issue"}}
+      ]
+    },
+    {
+      "id": "T07", "name": "classify_shipping", "category": "classification", "difficulty": "medium",
+      "instruction": "Classify the customer feedback into exactly one category from: billing, technical_issue, shipping, praise, other.",
+      "input": {"text": "My package was supposed to arrive last Tuesday and the tracking has not updated in a week."},
+      "output_schema": {"type": "object", "required": ["category"], "properties": {"category": {"type": "string", "enum": ["billing", "technical_issue", "shipping", "praise", "other"]}}},
+      "expected": {"category": "shipping"},
+      "evaluation": {"method": "field_match"},
+      "deterministic_solvable": true, "solver": "classify_feedback",
+      "validation_examples": [
+        {"input": {"text": "The delivery driver left my parcel at the wrong address."}, "expected": {"category": "shipping"}},
+        {"input": {"text": "Great service, fantastic team, thank you so much!"}, "expected": {"category": "praise"}}
+      ]
+    },
+    {
+      "id": "T08", "name": "text_to_order_json", "category": "text_to_json", "difficulty": "medium",
+      "instruction": "Convert the order description into a JSON object with integer order_id, string customer, string product, integer quantity and numeric unit_price.",
+      "input": {"text": "Order #4821 was placed by Priya Nair for 3 units of Desk Lamp at 24.50 each."},
+      "output_schema": {"type": "object", "required": ["order_id", "customer", "product", "quantity", "unit_price"], "properties": {"order_id": {"type": "integer"}, "customer": {"type": "string"}, "product": {"type": "string"}, "quantity": {"type": "integer"}, "unit_price": {"type": "number"}}},
+      "expected": {"order_id": 4821, "customer": "Priya Nair", "product": "Desk Lamp", "quantity": 3, "unit_price": 24.5},
+      "evaluation": {"method": "field_match"},
+      "deterministic_solvable": true, "solver": "text_to_order",
+      "validation_examples": [
+        {"input": {"text": "Order #17 was placed by Tom Lee for 12 units of USB Cable at 3.99 each."}, "expected": {"order_id": 17, "customer": "Tom Lee", "product": "USB Cable", "quantity": 12, "unit_price": 3.99}},
+        {"input": {"text": "Order #9001 was placed by Ana Souza for 1 unit of Monitor Stand at 45 each."}, "expected": {"order_id": 9001, "customer": "Ana Souza", "product": "Monitor Stand", "quantity": 1, "unit_price": 45}}
+      ]
+    },
+    {
+      "id": "T09", "name": "text_to_person_json", "category": "text_to_json", "difficulty": "medium",
+      "instruction": "Convert the sentence into a JSON object with string name, integer age, string city and string occupation (lowercase occupation as written).",
+      "input": {"text": "Maria Lopez, 34, lives in Madrid and works as a nurse."},
+      "output_schema": {"type": "object", "required": ["name", "age", "city", "occupation"], "properties": {"name": {"type": "string"}, "age": {"type": "integer"}, "city": {"type": "string"}, "occupation": {"type": "string"}}},
+      "expected": {"name": "Maria Lopez", "age": 34, "city": "Madrid", "occupation": "nurse"},
+      "evaluation": {"method": "field_match"},
+      "deterministic_solvable": true, "solver": "text_to_person",
+      "validation_examples": [
+        {"input": {"text": "John Carter, 52, lives in Denver and works as an electrician."}, "expected": {"name": "John Carter", "age": 52, "city": "Denver", "occupation": "electrician"}},
+        {"input": {"text": "Aiko Tanaka, 28, lives in Osaka and works as a designer."}, "expected": {"name": "Aiko Tanaka", "age": 28, "city": "Osaka", "occupation": "designer"}}
+      ]
+    },
+    {
+      "id": "T10", "name": "validate_record", "category": "validation", "difficulty": "medium",
+      "instruction": "Validate the record with these rules: email must contain exactly one '@' with a '.' after it; age must be an integer from 0 to 120; country must be exactly two uppercase letters. Return valid (boolean) and invalid_fields (list of field names that break a rule).",
+      "input": {"record": {"email": "john.doe.example.com", "age": -5, "country": "DK"}},
+      "output_schema": {"type": "object", "required": ["valid", "invalid_fields"], "properties": {"valid": {"type": "boolean"}, "invalid_fields": {"type": "array", "items": {"type": "string"}}}},
+      "expected": {"valid": false, "invalid_fields": ["email", "age"]},
+      "evaluation": {"method": "field_match"},
+      "deterministic_solvable": true, "solver": "validate_record",
+      "validation_examples": [
+        {"input": {"record": {"email": "a@b.com", "age": 30, "country": "US"}}, "expected": {"valid": true, "invalid_fields": []}},
+        {"input": {"record": {"email": "a@@b.com", "age": 130, "country": "usa"}}, "expected": {"valid": false, "invalid_fields": ["email", "age", "country"]}}
+      ]
+    },
+    {
+      "id": "T11", "name": "normalise_date", "category": "text_to_json", "difficulty": "medium",
+      "instruction": "Find the date in the text and return it in ISO 8601 format YYYY-MM-DD as {\"date\": \"...\"}.",
+      "input": {"text": "The invoice is dated March 5th, 2024."},
+      "output_schema": {"type": "object", "required": ["date"], "properties": {"date": {"type": "string"}}},
+      "expected": {"date": "2024-03-05"},
+      "evaluation": {"method": "field_match"},
+      "deterministic_solvable": true, "solver": "normalise_date",
+      "validation_examples": [
+        {"input": {"text": "Delivery on December 21st, 2025."}, "expected": {"date": "2025-12-21"}},
+        {"input": {"text": "Signed on 7 July 2023 in Oslo."}, "expected": {"date": "2023-07-07"}}
+      ]
+    },
+    {
+      "id": "T12", "name": "sales_report", "category": "report", "difficulty": "hard",
+      "instruction": "From the sales rows compute total_revenue (sum of units*price), top_product (product with the highest total revenue) and write a one-sentence summary (max 40 words) that names the top product and the total revenue.",
+      "input": {"sales": [{"product": "Widget", "units": 10, "price": 2.5}, {"product": "Gadget", "units": 4, "price": 12.0}, {"product": "Widget", "units": 5, "price": 2.5}, {"product": "Doohickey", "units": 2, "price": 30.0}]},
+      "output_schema": {"type": "object", "required": ["total_revenue", "top_product", "summary"], "properties": {"total_revenue": {"type": "number"}, "top_product": {"type": "string"}, "summary": {"type": "string"}}},
+      "expected": {"total_revenue": 145.5, "top_product": "Doohickey"},
+      "evaluation": {"method": "rules", "rules": [
+        {"type": "numeric_equals", "field": "total_revenue", "tolerance": 0.01},
+        {"type": "equals_ci", "field": "top_product"},
+        {"type": "contains_expected", "field": "summary", "expected_field": "top_product"},
+        {"type": "max_words", "field": "summary", "value": 40}
+      ]},
+      "deterministic_solvable": true, "solver": "sales_report",
+      "validation_examples": [
+        {"input": {"sales": [{"product": "A", "units": 1, "price": 10.0}, {"product": "B", "units": 3, "price": 5.0}]}, "expected": {"total_revenue": 25.0, "top_product": "B"}},
+        {"input": {"sales": [{"product": "Pen", "units": 100, "price": 0.5}, {"product": "Book", "units": 2, "price": 20.0}]}, "expected": {"total_revenue": 90.0, "top_product": "Pen"}}
+      ]
+    },
+    {
+      "id": "T13", "name": "summarise_feedback", "category": "summarisation", "difficulty": "medium",
+      "instruction": "Summarise the customer feedback in ONE sentence of at most 30 words as {\"summary\": \"...\"}. Mention the main complaint and how support responded.",
+      "input": {"text": "I ordered a standing desk three weeks ago. Delivery was delayed twice and nobody told me. When I finally contacted support they were polite and quickly offered a partial refund, but I still think the delays were unacceptable."},
+      "output_schema": {"type": "object", "required": ["summary"], "properties": {"summary": {"type": "string"}}},
+      "expected": {},
+      "evaluation": {"method": "rules", "rules": [
+        {"type": "max_words", "field": "summary", "value": 30},
+        {"type": "contains_any", "field": "summary", "values": ["delay", "late", "delayed", "delays"]},
+        {"type": "contains_any", "field": "summary", "values": ["refund", "support", "compensat"]}
+      ]},
+      "deterministic_solvable": false, "solver": null,
+      "validation_examples": []
+    }
+  ]
+}
